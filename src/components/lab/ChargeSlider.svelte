@@ -169,25 +169,6 @@
 					{#if locale === 'en'}%{/if}
 				</span></output
 			>
-			<button
-				type="button"
-				class="reset"
-				aria-label={t('lab.charge.reset')}
-				disabled={value === 50}
-				onclick={() => change(50)}
-			>
-				<svg
-					viewBox="0 0 24 24"
-					width="18"
-					height="18"
-					fill="none"
-					stroke="currentColor"
-					stroke-width="1.7"
-					stroke-linecap="round"
-					stroke-linejoin="round"
-					aria-hidden="true"><path d="M4 10a8 8 0 1 1 1.2 6M4 4v6h6" /></svg
-				>
-			</button>
 		</div>
 	{/if}
 </div>
@@ -519,24 +500,6 @@
 	.wheel span {
 		height: 1.25em;
 	}
-	.reset {
-		position: absolute;
-		right: 0;
-		display: grid;
-		place-items: center;
-		background: none;
-		border: none;
-		color: var(--muted);
-		width: 44px;
-		height: 44px;
-		transition: opacity 0.2s;
-	}
-	.reset:disabled {
-		opacity: 0.35;
-	}
-	.reset:enabled:hover {
-		color: var(--fg);
-	}
 	@media (prefers-reduced-motion: reduce) {
 		.burst .battery svg {
 			animation: none;
@@ -547,8 +510,7 @@
 		.burst:before {
 			display: none;
 		}
-		.thumb,
-		.reset {
+		.thumb {
 			transition: none;
 		}
 	}

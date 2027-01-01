@@ -1,6 +1,6 @@
 # Energy Level
 
-A single slider starts at 50%. Three small batteries show low, medium and high energy. Drag to either side or press reset to return to the center.
+A single slider starts at 50%. Three small batteries show low, medium and high energy. Drag to either side or tap the center to return to 50%.
 
 Pointer input gently snaps near 0%, 50% and 100%. The thumb stretches with motion, the fill trails it, and individual digits roll. Keyboard input remains precise. Run `node --test tests/charge-motion.test.mjs` to verify the motion math.
 
