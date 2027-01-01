@@ -87,6 +87,7 @@
 			</div>
 			{#if !autoplay}
 				<input
+					class="cursor-ew-resize"
 					type="range"
 					min="0"
 					max="100"
@@ -359,15 +360,16 @@
 		margin: 0;
 		appearance: none;
 		opacity: 0;
-		cursor: ew-resize;
 		touch-action: pan-y;
 	}
 	input::-webkit-slider-thumb {
+		cursor: inherit;
 		appearance: none;
 		width: 20cqw;
 		height: 15cqw;
 	}
 	input::-moz-range-thumb {
+		cursor: inherit;
 		width: 20cqw;
 		height: 15cqw;
 		border: none;

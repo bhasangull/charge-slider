@@ -11,6 +11,9 @@ body{color:var(--fg);--muted:color-mix(in srgb,var(--fg) 65%,var(--bg));margin:0
 #app{margin:20px;position:relative;padding:40px 0}
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 *{box-sizing:border-box}button{cursor:pointer}
+@media (hover:hover) and (pointer:fine) and (forced-colors:none) {
+.cursor-ew-resize{cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3Cpath d='M1 12 8 5v5h8V5l7 7-7 7v-5H8v5Z' fill='%23171718' stroke='white' stroke-width='1.5' stroke-linejoin='round'/%3E%3C/svg%3E") 12 12, ew-resize}
+}
 </style>
 </head>
 <body><div id="app"></div><script type="module" src="/src/main.ts"></script></body>
