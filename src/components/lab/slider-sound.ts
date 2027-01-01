@@ -29,7 +29,37 @@ export function sliderSound() {
 			source.stop(now + length);
 		}
 	}
+	function endpoint(level: 0 | 100) {
+		if (!context) return;
+		const audio = context;
+		const now = audio.currentTime;
+		last = now;
+		function tone(delay: number, startHz: number, endHz: number, duration: number, peak: number) {
+			const start = now + delay;
+			const voice = audio.createOscillator();
+			const envelope = audio.createGain();
+			voice.frequency.setValueAtTime(startHz, start);
+			voice.frequency.exponentialRampToValueAtTime(endHz, start + duration * 0.48);
+			envelope.gain.setValueAtTime(0, start);
+			envelope.gain.linearRampToValueAtTime(peak, start + 0.003);
+			envelope.gain.exponentialRampToValueAtTime(0.00001, start + duration);
+			voice.connect(envelope).connect(audio.destination);
+			voice.start(start);
+			voice.stop(start + duration);
+		}
+		if (level === 0) {
+			// Rounded impact with a short upper resonance for smaller speakers.
+			tone(0, 296, 132, 0.205, 0.105);
+			tone(0, 592, 264, 0.073, 0.022);
+			return;
+		}
+		// The lighter second strike rings out after the initial contact.
+		tone(0, 887, 871, 0.14, 0.048);
+		tone(0.074, 1336, 1322, 0.255, 0.053);
+		tone(0.074, 3520, 3480, 0.078, 0.009);
+	}
 	return {
+		endpoint,
 		unlock,
 		tick,
 		dispose() {

@@ -13,13 +13,15 @@
 	const high = $derived(Math.max(0, (pos - 50) / 50));
 	const percent = $derived(locale === 'tr' ? '%' + value : value + '%');
 	function change(n: number) {
+		if (value === n) return;
 		if (
 			!autoplay &&
 			!muted &&
 			(n === 0 || n === 100 || Math.floor(n / 5) !== Math.floor(value / 5))
 		) {
 			sound.unlock();
-			sound.tick(40, n === 0 || n === 100, n);
+			if (n === 0 || n === 100) sound.endpoint(n);
+			else sound.tick(40, false, n);
 		}
 		value = n;
 		void glide.set(n, { instant: prefersReducedMotion.current || autoplay });
