@@ -1,6 +1,6 @@
 # Energy Level
 
-Drag across the battery or its scale to set two independent energy levels. The last screen compares both values. You can go back to revise a value or start again. Values live only in memory.
+A single slider starts at 50%. Three small batteries show low, medium and high energy. Drag to either side or press reset to return to the center.
 
 The native range input supports arrow keys, Page Up, Page Down, Home and End. The speaker toggles locally generated ticks. The optional autoplay mode is silent.
 
