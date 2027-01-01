@@ -2,6 +2,7 @@
 	import { onDestroy, onMount } from 'svelte';
 	import { prefersReducedMotion, Spring } from 'svelte/motion';
 	import { type Lang, useTranslations } from '../../i18n';
+	import { chargeShape, magneticLevel, wheel } from './charge-motion';
 	import { sliderSound } from './slider-sound';
 	let { locale, autoplay = false }: { locale: Lang; autoplay?: boolean } = $props();
 	const t = $derived(useTranslations(locale));
@@ -9,7 +10,16 @@
 	let muted = $state(false);
 	let value = $state(50);
 	const glide = new Spring(50, { stiffness: 0.26, damping: 0.74, precision: 0.025 });
+	const follow = new Spring(50, { stiffness: 0.16, damping: 0.72, precision: 0.025 });
 	const pos = $derived(Math.max(0, Math.min(100, glide.current)));
+	const shape = $derived(chargeShape(pos, follow.current));
+	let isPointerInput = false;
+	function slide(input: HTMLInputElement) {
+		const raw = input.valueAsNumber;
+		const level = isPointerInput ? magneticLevel(raw) : raw;
+		if (raw !== level) input.valueAsNumber = level;
+		change(level);
+	}
 	const high = $derived(Math.max(0, (pos - 50) / 50));
 	const percent = $derived(locale === 'tr' ? '%' + value : value + '%');
 	function change(n: number) {
@@ -24,7 +34,9 @@
 			else sound.tick(40, false, n);
 		}
 		value = n;
-		void glide.set(n, { instant: prefersReducedMotion.current || autoplay });
+		const instant = prefersReducedMotion.current;
+		void glide.set(n, { instant: instant || autoplay });
+		void follow.set(n, { instant });
 	}
 	onDestroy(sound.dispose);
 	onMount(() => {
@@ -80,12 +92,19 @@
 			<div class="path" aria-hidden="true">
 				<div
 					class="tint"
-					class:low={pos < 50}
-					style:opacity={Math.min(1, Math.abs(pos - 50) / 6)}
-					style:left={Math.min(pos, 50) + '%'}
-					style:width={Math.abs(pos - 50) + '%'}
+					class:low={shape.fill < 50}
+					style:opacity={Math.min(1, Math.abs(shape.fill - 50) / 6)}
+					style:left={Math.min(shape.fill, 50) + '%'}
+					style:width={Math.abs(shape.fill - 50) + '%'}
 				></div>
-				<div class="thumb" style:left={pos + '%'}><span></span></div>
+				<div
+					class="thumb"
+					style:--stretch={shape.stretch}
+					style:--lean={shape.lean}
+					style:left={pos + '%'}
+				>
+					<span></span>
+				</div>
 			</div>
 			{#if !autoplay}
 				<input
@@ -97,14 +116,32 @@
 					step="1"
 					aria-label={t('lab.charge.question')}
 					aria-valuetext={percent}
-					oninput={(e) => change(e.currentTarget.valueAsNumber)}
+					onpointerdown={() => (isPointerInput = true)}
+					onpointerup={() => (isPointerInput = false)}
+					onpointercancel={() => (isPointerInput = false)}
+					onkeydown={() => (isPointerInput = false)}
+					onblur={() => (isPointerInput = false)}
+					oninput={(e) => slide(e.currentTarget)}
 				/>
 			{/if}
 		</div>
 	</div>
 	{#if !autoplay}
 		<div class="foot">
-			<output>{percent}</output>
+			<output aria-live="off"
+				><span class="visually-hidden">{percent}</span><span class="readout" aria-hidden="true">
+					{#if locale === 'tr'}%{/if}
+					{#each [100, 10, 1] as place (place)}
+						{@const digit = wheel(pos, place)}
+						<span class="window" style:width={digit.width + 'ch'}
+							><span class="wheel" style:transform={'translateY(' + -50 * digit.turn + '%)'}
+								><span>{digit.from}</span><span>{digit.to}</span></span
+							></span
+						>
+					{/each}
+					{#if locale === 'en'}%{/if}
+				</span></output
+			>
 			<button
 				type="button"
 				class="reset"
@@ -330,7 +367,8 @@
 		position: absolute;
 		z-index: 1;
 		top: 50%;
-		transform: translate(-50%, -50%);
+		transform: translate(-50%, -50%)
+			scale(calc(1 + 0.16 * var(--stretch)), calc(1 - 0.09 * var(--stretch)));
 		width: 17cqw;
 		height: 12cqw;
 		border-radius: 5.8cqw;
@@ -342,16 +380,16 @@
 		display: grid;
 		place-items: center;
 		transition: scale 0.16s;
-		transform-origin: 0 0;
 	}
 	.thumb span {
 		height: 5cqw;
 		width: 1cqw;
 		border-radius: 1cqw;
 		background: #c5c4c1;
+		transform: translateX(calc(var(--lean) * 0.65cqw));
 	}
 	.track:has(input:active) .thumb {
-		scale: 0.95;
+		scale: 0.97;
 	}
 	input {
 		position: absolute;
@@ -393,6 +431,31 @@
 		font-size: 5.2cqw;
 		font-weight: 550;
 		letter-spacing: -0.04em;
+	}
+	.visually-hidden {
+		position: absolute;
+		clip-path: inset(50%);
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+	}
+	.readout {
+		display: flex;
+		align-items: center;
+		line-height: 1.25;
+		letter-spacing: 0;
+	}
+	.window {
+		height: 1.25em;
+		overflow: hidden;
+	}
+	.wheel,
+	.wheel span {
+		display: block;
+		text-align: center;
+	}
+	.wheel span {
+		height: 1.25em;
 	}
 	.reset {
 		position: absolute;
