@@ -307,6 +307,10 @@
 	.path:after {
 		left: 100%;
 	}
+	/* Keep the entire painted thumb transparent to pointer input. */
+	.path {
+		pointer-events: none;
+	}
 	.tint {
 		position: absolute;
 		inset-block: 0;
@@ -348,6 +352,7 @@
 	}
 	input {
 		position: absolute;
+		z-index: 2;
 		inset: 0;
 		width: 100%;
 		height: 100%;
