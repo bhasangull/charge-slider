@@ -2,7 +2,7 @@
 	import { onDestroy, onMount } from 'svelte';
 	import { prefersReducedMotion, Spring } from 'svelte/motion';
 	import { type Lang, useTranslations } from '../../i18n';
-	import { chargeShape, magneticLevel, wheel } from './charge-motion';
+	import { chargeShape, dragSpeed, magneticLevel, wheel } from './charge-motion';
 	import { sliderSound } from './slider-sound';
 	let { locale, autoplay = false }: { locale: Lang; autoplay?: boolean } = $props();
 	const t = $derived(useTranslations(locale));
@@ -13,14 +13,41 @@
 	const follow = new Spring(50, { stiffness: 0.16, damping: 0.72, precision: 0.025 });
 	const pos = $derived(Math.max(0, Math.min(100, glide.current)));
 	const shape = $derived(chargeShape(pos, follow.current));
-	let isPointerInput = false;
+	let pointerType = '';
+	let speed = 0;
+	let lastMove = 0;
+	let lastBuzz = -Infinity;
+	function begin(e: PointerEvent) {
+		pointerType = e.pointerType;
+		lastMove = 0;
+		speed = 0;
+	}
+	function finish() {
+		pointerType = '';
+		speed = 0;
+	}
 	function slide(input: HTMLInputElement) {
 		const raw = input.valueAsNumber;
-		const level = isPointerInput ? magneticLevel(raw) : raw;
+		const level = pointerType ? magneticLevel(raw) : raw;
 		if (raw !== level) input.valueAsNumber = level;
+		if (pointerType && level !== value) {
+			const now = performance.now();
+			if (lastMove) speed = dragSpeed(level - value, now - lastMove, speed);
+			lastMove = now;
+			if (
+				pointerType === 'touch' &&
+				(level === 0 || level === 100) &&
+				now - lastBuzz > 160 &&
+				!prefersReducedMotion.current
+			) {
+				navigator.vibrate?.(level === 100 ? 14 : 9);
+				lastBuzz = now;
+			}
+		}
 		change(level);
 	}
 	const high = $derived(Math.max(0, (pos - 50) / 50));
+	const full = $derived(value === 100 && pos >= 98);
 	const percent = $derived(locale === 'tr' ? '%' + value : value + '%');
 	function change(n: number) {
 		if (value === n) return;
@@ -31,7 +58,7 @@
 		) {
 			sound.unlock();
 			if (n === 0 || n === 100) sound.endpoint(n);
-			else sound.tick(40, false, n);
+			else sound.tick(40, false, n, speed);
 		}
 		value = n;
 		const instant = prefersReducedMotion.current;
@@ -64,7 +91,7 @@
 					class="symbol"
 					style:left={mark + '%'}
 					style:--weight={proximity}
-					class:burst={mark === 100 && value === 100}
+					class:burst={mark === 100 && full}
 					class:empty={mark === 0 && value === 0}
 				>
 					<div class="battery">
@@ -77,12 +104,12 @@
 									: 100 - 65 * (1 - high) * Math.min(1, high * 10)) + '%'}
 						></div>
 						{#if mark === 100}
-							<svg viewBox="0 0 24 24" style:opacity={Math.min(1, high * 6, (1 - high) * 12)}
+							<svg viewBox="0 0 24 24" style:opacity={full ? 0 : Math.min(1, high * 6)}
 								><path d="M14 1 4 14h7l-1 9 10-13h-7z" /></svg
 							>
 						{/if}
 					</div>
-					{#if value === 100 && mark === 100}
+					{#if full && mark === 100}
 						{#each [0, 1, 2, 3] as j (j)}<i style:--j={j}></i>{/each}
 					{/if}
 				</div>
@@ -116,11 +143,11 @@
 					step="1"
 					aria-label={t('lab.charge.question')}
 					aria-valuetext={percent}
-					onpointerdown={() => (isPointerInput = true)}
-					onpointerup={() => (isPointerInput = false)}
-					onpointercancel={() => (isPointerInput = false)}
-					onkeydown={() => (isPointerInput = false)}
-					onblur={() => (isPointerInput = false)}
+					onpointerdown={begin}
+					onpointerup={finish}
+					onpointercancel={finish}
+					onkeydown={finish}
+					onblur={finish}
 					oninput={(e) => slide(e.currentTarget)}
 				/>
 			{/if}
@@ -283,8 +310,43 @@
 		width: 65%;
 		filter: drop-shadow(0 1px 2px #0003);
 	}
-	.burst .battery {
-		box-shadow: 0 0 5cqw #23de8057;
+	.burst .battery::before {
+		content: '';
+		position: absolute;
+		inset: 0;
+		border-radius: inherit;
+		box-shadow:
+			0 0 3cqw #32ed9680,
+			0 0 8cqw #24db804a;
+		animation: afterglow 1.35s ease-out both;
+	}
+	.burst .battery svg {
+		animation: flash 0.29s ease-out both;
+	}
+	@keyframes flash {
+		from {
+			opacity: 1;
+			transform: scale(1);
+		}
+		34% {
+			opacity: 1;
+			transform: scale(1.16);
+		}
+		to {
+			opacity: 0;
+			transform: scale(0.55) translateY(-18%);
+		}
+	}
+	@keyframes afterglow {
+		from {
+			opacity: 0;
+		}
+		14% {
+			opacity: 1;
+		}
+		to {
+			opacity: 0;
+		}
 	}
 	.empty:before,
 	.burst:before {
@@ -303,7 +365,7 @@
 		height: 3cqw;
 		background: var(--color);
 		clip-path: polygon(50% 0, 63% 36%, 100% 50%, 63% 64%, 50% 100%, 37% 64%, 0 50%, 37% 36%);
-		animation: star 0.7s calc(var(--j) * 35ms) ease-out both;
+		animation: star 0.78s calc(105ms + var(--j) * 35ms) ease-out both;
 		rotate: calc(40deg + var(--j) * 88deg);
 	}
 	@keyframes star {
@@ -312,11 +374,11 @@
 		}
 		40% {
 			opacity: 1;
-			transform: translateY(-12cqw);
+			transform: translateY(-10.5cqw);
 		}
 		to {
 			opacity: 0;
-			transform: translateY(-16cqw) scale(0.3);
+			transform: translateY(-14cqw) scale(0.25);
 		}
 	}
 	@keyframes ring {
@@ -476,6 +538,10 @@
 		color: var(--fg);
 	}
 	@media (prefers-reduced-motion: reduce) {
+		.burst .battery svg {
+			animation: none;
+		}
+		.burst .battery::before,
 		.burst i,
 		.empty:before,
 		.burst:before {

@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { chargeShape, magneticLevel, wheel } from '../src/components/lab/charge-motion.ts';
+import {
+	chargeShape,
+	dragSpeed,
+	magneticLevel,
+	wheel,
+} from '../src/components/lab/charge-motion.ts';
 
 test('Pointer attraction is symmetric and local to three stops', () => {
 	for (const stop of [0, 50, 100]) {
@@ -32,4 +37,11 @@ test('Digits roll across 9, 10 and 100 without leading zeroes', () => {
 	assert.equal(wheel(99.5, 100).turn, 0.5);
 	assert.equal(wheel(59.5, 1).to, '0');
 	assert.equal(wheel(54.5, 10).turn, 0);
+});
+
+test('Speed is direction independent, capped and cleared after a pause', () => {
+	assert.equal(dragSpeed(-5, 22, 0), dragSpeed(5, 22, 0));
+	assert.ok(dragSpeed(5, 20, 0) > dragSpeed(5, 90, 0));
+	assert.equal(dragSpeed(5, 220, 1), 0);
+	assert.equal(dragSpeed(100, 0, 1), 1);
 });

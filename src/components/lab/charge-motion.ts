@@ -22,3 +22,10 @@ export function wheel(position: number, place: number) {
 	const turn = from === to ? 0 : position - whole;
 	return { from, to, turn, width: from === '' ? turn : 1 };
 }
+
+// Sample in percentage points per millisecond, independent of the screen width.
+export function dragSpeed(delta: number, elapsed: number, previous: number) {
+	if (elapsed > 160) return 0;
+	const rate = Math.min(1, Math.abs(delta) / (Math.max(5, elapsed) * 0.33));
+	return previous + (rate - previous) * 0.42;
+}
